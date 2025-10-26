@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل المنتج - متجر إلكتروني</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .product-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            padding: 20px;
+        }
+
+        .product-image-container {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .product-image-container img {
+            width: 100%;
+            border-radius: 8px;
+        }
+
+        .product-info-container {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .product-title {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .product-price {
+            font-size: 22px;
+            color: #e44d26;
+            margin-bottom: 15px;
+        }
+
+        .product-description {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .quantity-selector input {
+            width: 60px;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: none;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-add-to-cart {
+            background-color: #2ecc71;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+
+        .btn-add-to-cart:hover {
+            background-color: #27ae60;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 50px 20px;
+            color: #e74c3c;
+        }
+
+        .related-products {
+            margin: 40px 20px;
+        }
+
+        .related-products h2 {
+            margin-bottom: 20px;
+        }
+
+        .related-products-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .related-product-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .related-product-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .related-product-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .related-product-info {
+            padding: 15px;
+        }
+
+        .related-product-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .related-product-price {
+            color: #e44d26;
+            font-weight: bold;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #2ecc71;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">متجر إلكتروني</div>
+            <ul>
+                <li><a href="/">الرئيسية</a></li>
+                <li><a href="/products">المنتجات</a></li>
+                <li><a href="/categories">الفئات</a></li>
+                <li><a href="/cart" class="cart-icon-wrapper">
+                    <span id="cart-icon">🛒</span>
+                </a></li>
+                <div class="auth-links">
+                    <li><a href="/login">تسجيل الدخول</a></li>
+                    <li><a href="/register">إنشاء حساب</a></li>
+                </div>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="loading" id="loading">جاري تحميل المنتج...</div>
+        <div class="error-message" id="error-message" style="display: none;">حدث خطأ أثناء تحميل المنتج</div>
+
+        <div class="product-details" id="product-details" style="display: none;">
+            <div class="product-image-container">
+                <img id="product-image" src="" alt="">
+            </div>
+            <div class="product-info-container">
+                <h1 class="product-title" id="product-title"></h1>
+                <div class="product-price" id="product-price"></div>
+                <p class="product-description" id="product-description"></p>
+
+                <div class="quantity-selector">
+                    <label for="quantity">الكمية:</label>
+                    <input type="number" id="quantity" value="1" min="1">
+                </div>
+
+                <div class="product-actions">
+                    <button id="add-to-cart" class="btn btn-add-to-cart">أضف للسلة</button>
+                    <a href="/products" class="btn btn-primary">العودة للمنتجات</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="related-products" id="related-products" style="display: none;">
+            <h2>منتجات ذات صلة</h2>
+            <div class="related-products-container" id="related-products-container">
+                <!-- Related products will be loaded here -->
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 متجر إلكتروني. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const productId = window.location.pathname.split('/').pop();
+
+            if (productId) {
+                loadProduct(productId);
+                loadRelatedProducts(productId);
+            }
+
+            document.getElementById('add-to-cart').addEventListener('click', function() {
+                const quantity = document.getElementById('quantity').value;
+                addToCart(productId, quantity);
+            });
+        });
+
+        function loadProduct(productId) {
+            fetch(`/api/products/${productId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Product not found');
+                    }
+                    return response.json();
+                })
+                .then(product => {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('product-details').style.display = 'flex';
+
+                    document.getElementById('product-image').src = product.image_url || 'https://picsum.photos/seed/' + product.id + '/600/400.jpg';
+                    document.getElementById('product-image').alt = product.name;
+                    document.getElementById('product-title').textContent = product.name;
+                    document.getElementById('product-price').textContent = product.price + ' ريال';
+                    document.getElementById('product-description').textContent = product.description;
+                })
+                .catch(error => {
+                    console.error('Error loading product:', error);
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('error-message').style.display = 'block';
+                });
+        }
+
+        function loadRelatedProducts(productId) {
+            // TODO: Implement related products loading
+            // For now, we'll just hide the related products section
+        }
+
+        function addToCart(productId, quantity) {
+            // Check if user is logged in
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showNotification('يجب تسجيل الدخول لإضافة منتجات إلى سلة التسوق', true);
+                return;
+            }
+
+            // Add to cart using API
+            fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: quantity
+                })
+            })
+            .then(response => {
+                if (response.status === 401) {
+                    // Token expired, clear it and redirect to login
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    showNotification('انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى', true);
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                    throw new Error('Session expired');
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to add to cart');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(data.message);
+                // Update cart icon
+                updateCartIcon();
+            })
+            .catch(error => {
+                console.error('Error adding to cart:', error);
+                if (error.message !== 'Session expired') {
+                    showNotification('حدث خطأ أثناء إضافة المنتج إلى سلة التسوق', true);
+                }
+            });
+        }
+
+        function updateCartIcon() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            fetch('/api/cart', {
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            })
+            .then(response => {
+                if (response.status === 401) {
+                    // Token expired, clear it
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    return null;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch cart items');
+                }
+                return response.json();
+            })
+            .then(cartItems => {
+                if (!cartItems) return;
+
+                const cartIcon = document.getElementById('cart-icon');
+                if (cartIcon) {
+                    const itemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+                    cartIcon.setAttribute('data-count', itemCount);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching cart items:', error);
+            });
+        }
+
+        function showNotification(message) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+
+            // Add to DOM
+            document.body.appendChild(notification);
+
+            // Show notification
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+
+            // Hide and remove notification
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

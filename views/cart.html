@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سلة التسوق - متجر إلكتروني</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .cart-container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .cart-header {
+            margin-bottom: 30px;
+        }
+
+        .cart-items {
+            margin-bottom: 30px;
+        }
+
+        .cart-item {
+            display: flex;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+            align-items: center;
+        }
+
+        .cart-item-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-left: 15px;
+        }
+
+        .cart-item-details {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .cart-item-title {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .cart-item-price {
+            color: #e44d26;
+            font-weight: bold;
+        }
+
+        .cart-item-quantity {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            padding: 5px;
+            margin: 0 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .quantity-btn {
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .cart-item-actions {
+            margin-right: 15px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: none;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .cart-summary {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+        }
+
+        .cart-summary h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .summary-row.total {
+            font-weight: bold;
+            font-size: 18px;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            margin-top: 15px;
+        }
+
+        .checkout-btn {
+            background-color: #2ecc71;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+
+        .checkout-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+        }
+
+        .empty-cart-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .empty-cart-message {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .continue-shopping {
+            background-color: #3498db;
+        }
+
+        .continue-shopping:hover {
+            background-color: #2980b9;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 50px 20px;
+            color: #e74c3c;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #2ecc71;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .notification.error {
+            background-color: #e74c3c;
+        }
+
+        .checkout-form {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">متجر إلكتروني</div>
+            <ul>
+                <li><a href="/">الرئيسية</a></li>
+                <li><a href="/products">المنتجات</a></li>
+                <li><a href="/categories">الفئات</a></li>
+                <li><a href="/cart" class="active">سلة التسوق</a></li>
+                <div class="auth-links">
+                    <li><a href="/login">تسجيل الدخول</a></li>
+                    <li><a href="/register">إنشاء حساب</a></li>
+                </div>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="cart-container">
+            <div class="cart-header">
+                <h1>سلة التسوق</h1>
+            </div>
+
+            <div class="loading" id="loading">جاري تحميل سلة التسوق...</div>
+            <div class="error-message" id="error-message" style="display: none;">حدث خطأ أثناء تحميل سلة التسوق</div>
+
+            <div id="cart-content" style="display: none;">
+                <div class="cart-items" id="cart-items">
+                    <!-- Cart items will be loaded here -->
+                </div>
+
+                <div class="cart-summary">
+                    <h3>ملخص الطلب</h3>
+                    <div class="summary-row">
+                        <span>المجموع الفرعي:</span>
+                        <span id="subtotal">0 ريال</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>الشحن:</span>
+                        <span id="shipping">0 ريال</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>المجموع:</span>
+                        <span id="total">0 ريال</span>
+                    </div>
+
+                    <div class="checkout-form">
+                        <h3>معلومات الشحن والدفع</h3>
+                        <form id="checkout-form">
+                            <div class="form-group">
+                                <label for="shipping-address">عنوان الشحن:</label>
+                                <textarea id="shipping-address" name="shipping_address" required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="payment-method">طريقة الدفع:</label>
+                                <select id="payment-method" name="payment_method" required>
+                                    <option value="">اختر طريقة الدفع</option>
+                                    <option value="credit_card">بطاقة ائتمانية</option>
+                                    <option value="cash_on_delivery">الدفع عند الاستلام</option>
+                                    <option value="bank_transfer">تحويل بنكي</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn checkout-btn">إتمام الطلب</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty-cart" id="empty-cart" style="display: none;">
+                <div class="empty-cart-icon">🛒</div>
+                <div class="empty-cart-message">سلة التسوق فارغة</div>
+                <a href="/products" class="btn continue-shopping">متابعة التسوق</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 متجر إلكتروني. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCartItems();
+
+            document.getElementById('checkout-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                checkout();
+            });
+        });
+
+        function loadCartItems() {
+            // Get token from localStorage
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('empty-cart').style.display = 'block';
+                return;
+            }
+
+            fetch('/api/cart', {
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to load cart items');
+                }
+                return response.json();
+            })
+            .then(cartItems => {
+                document.getElementById('loading').style.display = 'none';
+
+                if (cartItems.length === 0) {
+                    document.getElementById('empty-cart').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('cart-content').style.display = 'block';
+
+                const cartItemsContainer = document.getElementById('cart-items');
+                cartItemsContainer.innerHTML = '';
+
+                let subtotal = 0;
+
+                cartItems.forEach(item => {
+                    const cartItemElement = createCartItemElement(item);
+                    cartItemsContainer.appendChild(cartItemElement);
+
+                    subtotal += item.product.price * item.quantity;
+                });
+
+                // Update summary
+                document.getElementById('subtotal').textContent = subtotal.toFixed(2) + ' ريال';
+
+                // Calculate shipping (free shipping for orders over 200)
+                const shipping = subtotal >= 200 ? 0 : 20;
+                document.getElementById('shipping').textContent = shipping.toFixed(2) + ' ريال';
+
+                const total = subtotal + shipping;
+                document.getElementById('total').textContent = total.toFixed(2) + ' ريال';
+            })
+            .catch(error => {
+                console.error('Error loading cart items:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error-message').style.display = 'block';
+            });
+        }
+
+        function createCartItemElement(item) {
+            const cartItem = document.createElement('div');
+            cartItem.className = 'cart-item';
+            cartItem.setAttribute('data-id', item.id);
+
+            const imageUrl = item.product.image_url || 'https://picsum.photos/seed/' + item.product.id + '/200/200.jpg';
+
+            cartItem.innerHTML = `
+                <img src="${imageUrl}" alt="${item.product.name}" class="cart-item-image">
+                <div class="cart-item-details">
+                    <h3 class="cart-item-title">${item.product.name}</h3>
+                    <div class="cart-item-price">${item.product.price} ريال</div>
+                    <div class="cart-item-quantity">
+                        <button class="quantity-btn decrease-quantity">-</button>
+                        <input type="number" class="quantity-input" value="${item.quantity}" min="1" max="${item.product.stock_quantity}">
+                        <button class="quantity-btn increase-quantity">+</button>
+                    </div>
+                </div>
+                <div class="cart-item-actions">
+                    <button class="btn btn-danger remove-item">إزالة</button>
+                </div>
+            `;
+
+            // Add event listeners
+            const decreaseBtn = cartItem.querySelector('.decrease-quantity');
+            const increaseBtn = cartItem.querySelector('.increase-quantity');
+            const quantityInput = cartItem.querySelector('.quantity-input');
+            const removeBtn = cartItem.querySelector('.remove-item');
+
+            decreaseBtn.addEventListener('click', function() {
+                const currentValue = parseInt(quantityInput.value);
+                if (currentValue > 1) {
+                    quantityInput.value = currentValue - 1;
+                    updateCartItemQuantity(item.id, currentValue - 1);
+                }
+            });
+
+            increaseBtn.addEventListener('click', function() {
+                const currentValue = parseInt(quantityInput.value);
+                if (currentValue < item.product.stock_quantity) {
+                    quantityInput.value = currentValue + 1;
+                    updateCartItemQuantity(item.id, currentValue + 1);
+                } else {
+                    showNotification('الكمية المطلوبة غير متوفرة في المخزون', true);
+                }
+            });
+
+            quantityInput.addEventListener('change', function() {
+                const value = parseInt(this.value);
+                if (value >= 1 && value <= item.product.stock_quantity) {
+                    updateCartItemQuantity(item.id, value);
+                } else {
+                    this.value = item.quantity;
+                    if (value > item.product.stock_quantity) {
+                        showNotification('الكمية المطلوبة غير متوفرة في المخزون', true);
+                    }
+                }
+            });
+
+            removeBtn.addEventListener('click', function() {
+                if (confirm('هل أنت متأكد من إزالة هذا المنتج من سلة التسوق؟')) {
+                    removeCartItem(item.id);
+                }
+            });
+
+            return cartItem;
+        }
+
+        function updateCartItemQuantity(itemId, quantity) {
+            // Get token from localStorage
+            const token = localStorage.getItem('token');
+
+            fetch(`/api/cart/${itemId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ quantity: quantity })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to update cart item');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(data.message);
+                // Reload cart to update totals
+                loadCartItems();
+            })
+            .catch(error => {
+                console.error('Error updating cart item:', error);
+                showNotification('حدث خطأ أثناء تحديث كمية المنتج', true);
+                // Reload cart to restore original values
+                loadCartItems();
+            });
+        }
+
+        function removeCartItem(itemId) {
+            // Get token from localStorage
+            const token = localStorage.getItem('token');
+
+            fetch(`/api/cart/${itemId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to remove cart item');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(data.message);
+                // Reload cart to update totals
+                loadCartItems();
+            })
+            .catch(error => {
+                console.error('Error removing cart item:', error);
+                showNotification('حدث خطأ أثناء إزالة المنتج', true);
+            });
+        }
+
+        function checkout() {
+            // Get token from localStorage
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                showNotification('يجب تسجيل الدخول لإتمام الطلب', true);
+                return;
+            }
+
+            const shippingAddress = document.getElementById('shipping-address').value;
+            const paymentMethod = document.getElementById('payment-method').value;
+
+            if (!shippingAddress || !paymentMethod) {
+                showNotification('يرجى ملء جميع الحقول المطلوبة', true);
+                return;
+            }
+
+            fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    shipping_address: shippingAddress,
+                    payment_method: paymentMethod
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to create order');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification('تم إنشاء الطلب بنجاح! رقم الطلب: ' + data.order_id);
+                // Redirect to orders page after a short delay
+                setTimeout(() => {
+                    window.location.href = '/orders';
+                }, 2000);
+            })
+            .catch(error => {
+                console.error('Error creating order:', error);
+                showNotification('حدث خطأ أثناء إنشاء الطلب', true);
+            });
+        }
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+
+            if (isError) {
+                notification.classList.add('error');
+            } else {
+                notification.classList.remove('error');
+            }
+
+            // Show notification
+            notification.classList.add('show');
+
+            // Hide and remove notification
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>ementById('error-message').style.display = 'block';
+            });
+        }
+
+        function createCartItemElement(item) {
+            const cartItem = document.createElement('div');
+            cartItem.className = 'cart-item';
+            cartItem.setAttribute('data-item-id', item.id);
+
+            const imageUrl = item.product.image_url || 'https://picsum.photos/seed/' + item.product.id + '/400/300.jpg';
+
+            cartItem.innerHTML = `
+                <img src="${imageUrl}" alt="${item.product.name}" class="cart-item-image">
+                <div class="cart-item-details">
+                    <div class="cart-item-title">${item.product.name}</div>
+                    <div class="cart-item-price">${item.product.price} ريال</div>
+                    <div class="cart-item-quantity">
+                        <button class="quantity-btn decrease-quantity" data-item-id="${item.id}">-</button>
+                        <input type="number" class="quantity-input" value="${item.quantity}" min="1" data-item-id="${item.id}">
+                        <button class="quantity-btn increase-quantity" data-item-id="${item.id}">+</button>
+                    </div>
+                </div>
+                <div class="cart-item-actions">
+                    <button class="btn btn-danger remove-item" data-item-id="${item.id}">حذف</button>
+                </div>
+            `;
+
+            // Add event listeners
+            cartItem.querySelector('.decrease-quantity').addEventListener('click', function() {
+                updateQuantity(item.id, item.quantity - 1);
+            });
+
+            cartItem.querySelector('.increase-quantity').addEventListener('click', function() {
+                updateQuantity(item.id, item.quantity + 1);
+            });
+
+            cartItem.querySelector('.quantity-input').addEventListener('change', function() {
+                const newQuantity = parseInt(this.value);
+                if (newQuantity >= 1) {
+                    updateQuantity(item.id, newQuantity);
+                } else {
+                    this.value = item.quantity;
+                }
+            });
+
+            cartItem.querySelector('.remove-item').addEventListener('click', function() {
+                removeFromCart(item.id);
+            });
+
+            return cartItem;
+        }
+
+        function updateQuantity(itemId, newQuantity) {
+            const token = localStorage.getItem('token');
+
+            fetch(`/api/cart/${itemId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    quantity: newQuantity
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to update cart item');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(data.message);
+                loadCartItems(); // Reload cart to update totals
+            })
+            .catch(error => {
+                console.error('Error updating cart item:', error);
+                showNotification('حدث خطأ أثناء تحديث الكمية', true);
+            });
+        }
+
+        function removeFromCart(itemId) {
+            const token = localStorage.getItem('token');
+
+            if (confirm('هل أنت متأكد من حذف هذا المنتج من سلة التسوق؟')) {
+                fetch(`/api/cart/${itemId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to remove cart item');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showNotification(data.message);
+                    loadCartItems(); // Reload cart to update UI
+                })
+                .catch(error => {
+                    console.error('Error removing cart item:', error);
+                    showNotification('حدث خطأ أثناء حذف المنتج', true);
+                });
+            }
+        }
+
+        function checkout() {
+            const token = localStorage.getItem('token');
+
+            const shippingAddress = document.getElementById('shipping-address').value;
+            const paymentMethod = document.getElementById('payment-method').value;
+
+            if (!shippingAddress || !paymentMethod) {
+                showNotification('يرجى ملء جميع الحقول المطلوبة', true);
+                return;
+            }
+
+            fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    shipping_address: shippingAddress,
+                    payment_method: paymentMethod
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to create order');
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification('تم إنشاء الطلب بنجاح');
+
+                // Redirect to orders page after a short delay
+                setTimeout(() => {
+                    window.location.href = '/orders';
+                }, 1500);
+            })
+            .catch(error => {
+                console.error('Error creating order:', error);
+                showNotification('حدث خطأ أثناء إنشاء الطلب', true);
+            });
+        }
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+
+            if (isError) {
+                notification.classList.add('error');
+            } else {
+                notification.classList.remove('error');
+            }
+
+            notification.classList.add('show');
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الفئات - متجر إلكتروني</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .categories-container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .category-card {
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .category-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .category-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .category-description {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 50px 20px;
+            color: #e74c3c;
+        }
+
+        .empty-categories {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">متجر إلكتروني</div>
+            <ul>
+                <li><a href="/">الرئيسية</a></li>
+                <li><a href="/products">المنتجات</a></li>
+                <li><a href="/categories" class="active">الفئات</a></li>
+                <li><a href="/cart" class="cart-icon-wrapper">
+                    <span id="cart-icon">🛒</span>
+                </a></li>
+                <div class="auth-links">
+                    <li><a href="/login">تسجيل الدخول</a></li>
+                    <li><a href="/register">إنشاء حساب</a></li>
+                </div>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="categories-container">
+            <h1>فئات المنتجات</h1>
+
+            <div class="loading" id="loading">جاري تحميل الفئات...</div>
+            <div class="error-message" id="error-message" style="display: none;">حدث خطأ أثناء تحميل الفئات</div>
+
+            <div class="categories-grid" id="categories-grid" style="display: none;">
+                <!-- Categories will be loaded here -->
+            </div>
+
+            <div class="empty-categories" id="empty-categories" style="display: none;">
+                <p>لا توجد فئات حالياً</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 متجر إلكتروني. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCategories();
+        });
+
+        function loadCategories() {
+            fetch('/api/categories')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to load categories');
+                    }
+                    return response.json();
+                })
+                .then(categories => {
+                    document.getElementById('loading').style.display = 'none';
+
+                    if (categories.length === 0) {
+                        document.getElementById('empty-categories').style.display = 'block';
+                        return;
+                    }
+
+                    document.getElementById('categories-grid').style.display = 'grid';
+
+                    const categoriesGrid = document.getElementById('categories-grid');
+                    categoriesGrid.innerHTML = '';
+
+                    categories.forEach(category => {
+                        const categoryCard = createCategoryCard(category);
+                        categoriesGrid.appendChild(categoryCard);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading categories:', error);
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('error-message').style.display = 'block';
+                });
+        }
+
+        function createCategoryCard(category) {
+            const card = document.createElement('div');
+            card.className = 'category-card';
+
+            // Default icons for categories
+            let icon = '📦';
+            switch(category.name.toLowerCase()) {
+                case 'إلكترونيات':
+                    icon = '📱';
+                    break;
+                case 'ملابس':
+                    icon = '👔';
+                    break;
+                case 'أحذية':
+                    icon = '👟';
+                    break;
+                case 'كتب':
+                    icon = '📚';
+                    break;
+                case 'أثاث':
+                    icon = '🪑';
+                    break;
+                case 'مستحضرات تجميل':
+                    icon = '💄';
+                    break;
+                case 'رياضة':
+                    icon = '⚽';
+                    break;
+                case 'ألعاب':
+                    icon = '🎮';
+                    break;
+            }
+
+            card.innerHTML = `
+                <div class="category-icon">${icon}</div>
+                <h3 class="category-title">${category.name}</h3>
+                <p class="category-description">${category.description || 'منتجات رائعة في هذه الفئة'}</p>
+                <a href="/categories/${category.id}/products" class="btn">عرض المنتجات</a>
+            `;
+
+            return card;
+        }
+    </script>
+</body>
+</html>

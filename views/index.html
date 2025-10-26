@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر إلكتروني</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">متجر إلكتروني</div>
+            <ul>
+                <li><a href="/">الرئيسية</a></li>
+                <li><a href="/products">المنتجات</a></li>
+                <li><a href="/categories">الفئات</a></li>
+                <li><a href="/cart" class="cart-icon-wrapper">
+                    <span id="cart-icon">🛒</span>
+                </a></li>
+                <div class="auth-links">
+                    <li><a href="/login">تسجيل الدخول</a></li>
+                    <li><a href="/register">إنشاء حساب</a></li>
+                </div>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>مرحباً بك في متجرنا الإلكتروني</h1>
+            <p>اكتشف منتجاتنا المميزة بأسعار تنافسية</p>
+            <a href="/products" class="btn btn-primary">تسوق الآن</a>
+        </section>
+
+        <section class="featured-products">
+            <h2>المنتجات المميزة</h2>
+            <div class="product-grid">
+                <!-- Products will be loaded dynamically here -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 متجر إلكتروني. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
