@@ -34,6 +34,8 @@ func CreateTables() {
 		email TEXT NOT NULL UNIQUE,
 		password TEXT NOT NULL,
 		role TEXT NOT NULL DEFAULT 'customer',
+		address TEXT,
+		phone TEXT,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);`
 

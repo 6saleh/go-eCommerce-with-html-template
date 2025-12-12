@@ -245,6 +245,11 @@
                     <li><a href="/login">تسجيل الدخول</a></li>
                     <li><a href="/register">إنشاء حساب</a></li>
                 </div>
+                <div class="user-links" style="display: none;">
+                    <li><a href="/profile">الملف الشخصي</a></li>
+                    <li><a href="/orders">طلباتي</a></li>
+                    <li><a href="#" id="logout-link">تسجيل الخروج</a></li>
+                </div>
             </ul>
         </nav>
     </header>
@@ -308,9 +313,7 @@
         </div>
     </main>
 
-    <footer>
-        <p>&copy; 2023 متجر إلكتروني. جميع الحقوق محفوظة.</p>
-    </footer>
+   
 
     <div class="notification" id="notification"></div>
 
@@ -575,59 +578,6 @@
                 notification.classList.remove('show');
             }, 3000);
         }
-    </script>
-</body>
-</html>ementById('error-message').style.display = 'block';
-            });
-        }
-
-        function createCartItemElement(item) {
-            const cartItem = document.createElement('div');
-            cartItem.className = 'cart-item';
-            cartItem.setAttribute('data-item-id', item.id);
-
-            const imageUrl = item.product.image_url || 'https://picsum.photos/seed/' + item.product.id + '/400/300.jpg';
-
-            cartItem.innerHTML = `
-                <img src="${imageUrl}" alt="${item.product.name}" class="cart-item-image">
-                <div class="cart-item-details">
-                    <div class="cart-item-title">${item.product.name}</div>
-                    <div class="cart-item-price">${item.product.price} ريال</div>
-                    <div class="cart-item-quantity">
-                        <button class="quantity-btn decrease-quantity" data-item-id="${item.id}">-</button>
-                        <input type="number" class="quantity-input" value="${item.quantity}" min="1" data-item-id="${item.id}">
-                        <button class="quantity-btn increase-quantity" data-item-id="${item.id}">+</button>
-                    </div>
-                </div>
-                <div class="cart-item-actions">
-                    <button class="btn btn-danger remove-item" data-item-id="${item.id}">حذف</button>
-                </div>
-            `;
-
-            // Add event listeners
-            cartItem.querySelector('.decrease-quantity').addEventListener('click', function() {
-                updateQuantity(item.id, item.quantity - 1);
-            });
-
-            cartItem.querySelector('.increase-quantity').addEventListener('click', function() {
-                updateQuantity(item.id, item.quantity + 1);
-            });
-
-            cartItem.querySelector('.quantity-input').addEventListener('change', function() {
-                const newQuantity = parseInt(this.value);
-                if (newQuantity >= 1) {
-                    updateQuantity(item.id, newQuantity);
-                } else {
-                    this.value = item.quantity;
-                }
-            });
-
-            cartItem.querySelector('.remove-item').addEventListener('click', function() {
-                removeFromCart(item.id);
-            });
-
-            return cartItem;
-        }
 
         function updateQuantity(itemId, newQuantity) {
             const token = localStorage.getItem('token');
@@ -746,3 +696,6 @@
     </script>
 </body>
 </html>
+ <footer>
+        <p>&copy; 2026 متجر إلكتروني. جميع الحقوق محفوظة.</p>
+</footer>

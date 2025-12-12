@@ -5,15 +5,20 @@ import (
 	"net/http"
 	"ecommerce/models"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 )
 
 type CartController struct {
-	DB *sql.DB
+	DB        *sql.DB
+	validator *validator.Validate
 }
 
 func NewCartController(db *sql.DB) *CartController {
-	return &CartController{DB: db}
+	return &CartController{
+		DB:        db,
+		validator: validator.New(),
+	}
 }
 
 // GetCartItems retrieves all items in the user's cart
@@ -70,6 +75,11 @@ func (cc *CartController) AddToCart(c echo.Context) error {
 
 	var req AddToCartRequest
 	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+
+	// Validate request
+	if err := cc.validator.Struct(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 

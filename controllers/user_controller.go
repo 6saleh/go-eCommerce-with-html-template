@@ -115,9 +115,9 @@ func (uc *UserController) Profile(c echo.Context) error {
 
 	var user models.User
 	err := uc.db.QueryRow(
-		"SELECT id, username, email, role, created_at FROM users WHERE id = ?",
+		"SELECT id, username, email, role, address, phone, created_at FROM users WHERE id = ?",
 		userID,
-	).Scan(&user.ID, &user.Username, &user.Email, &user.Role, &user.CreatedAt)
+	).Scan(&user.ID, &user.Username, &user.Email, &user.Role, &user.Address, &user.Phone, &user.CreatedAt)
 
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -127,6 +127,74 @@ func (uc *UserController) Profile(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, user)
+}
+
+// UpdateProfile updates user profile
+func (uc *UserController) UpdateProfile(c echo.Context) error {
+	userID := c.Get("user_id").(int)
+
+	username := c.FormValue("username")
+	email := c.FormValue("email")
+	address := c.FormValue("address")
+	phone := c.FormValue("phone")
+
+	_, err := uc.db.Exec(
+		"UPDATE users SET username = ?, email = ?, address = ?, phone = ? WHERE id = ?",
+		username, email, address, phone, userID,
+	)
+
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to update profile"})
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{"message": "Profile updated successfully"})
+}
+
+// ChangePassword changes user password
+func (uc *UserController) ChangePassword(c echo.Context) error {
+	userID := c.Get("user_id").(int)
+
+	currentPassword := c.FormValue("current_password")
+	newPassword := c.FormValue("new_password")
+
+	// Get current password hash
+	var passwordHash string
+	err := uc.db.QueryRow("SELECT password FROM users WHERE id = ?", userID).Scan(&passwordHash)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Database error"})
+	}
+
+	// Verify current password
+	err = bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(currentPassword))
+	if err != nil {
+		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "Current password is incorrect"})
+	}
+
+	// Hash new password
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to hash password"})
+	}
+
+	// Update password
+	_, err = uc.db.Exec("UPDATE users SET password = ? WHERE id = ?", string(hashedPassword), userID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to update password"})
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{"message": "Password changed successfully"})
+}
+
+// DeleteAccount deletes user account
+func (uc *UserController) DeleteAccount(c echo.Context) error {
+	userID := c.Get("user_id").(int)
+
+	_, err := uc.db.Exec("DELETE FROM users WHERE id = ?", userID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to delete account"})
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{"message": "Account deleted successfully"})
 }
 
 // JWT secret key - should be moved to environment variables in production

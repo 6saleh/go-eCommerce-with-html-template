@@ -106,6 +106,12 @@ func main() {
 		})
 	})
 
+	e.GET("/profile", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "profile.html", map[string]interface{}{
+			"title": "الملف الشخصي",
+		})
+	})
+
 	// API routes
 	api := e.Group("/api")
 	api.POST("/register", userController.Register)
@@ -138,6 +144,9 @@ func main() {
 	protected := api.Group("")
 	protected.Use(authMiddleware.IsAuthenticated)
 	protected.GET("/profile", userController.Profile)
+	protected.PUT("/profile", userController.UpdateProfile)
+	protected.PUT("/password", userController.ChangePassword)
+	protected.DELETE("/profile", userController.DeleteAccount)
 
 	// Seller/Admin routes
 	seller := api.Group("")

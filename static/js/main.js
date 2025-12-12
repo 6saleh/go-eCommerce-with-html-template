@@ -37,9 +37,29 @@ document.addEventListener('DOMContentLoaded', function() {
         searchForm.addEventListener('submit', function(e) {
             e.preventDefault();
             const searchTerm = document.querySelector('#search-input').value;
-            // Search logic here
-            console.log('Searching for:', searchTerm);
+            performSearch(searchTerm);
         });
+        
+        // Real-time search as user types
+        const searchInput = document.querySelector('#search-input');
+        if (searchInput) {
+            let searchTimeout;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                const searchTerm = this.value;
+                
+                if (searchTerm.length >= 3) {
+                    searchTimeout = setTimeout(() => {
+                        performSearch(searchTerm);
+                    }, 500);
+                } else if (searchTerm.length === 0) {
+                    // If search is cleared, reload all products
+                    if (window.location.pathname === '/products') {
+                        loadProducts();
+                    }
+                }
+            });
+        }
     }
 
     // Logout functionality
@@ -138,6 +158,15 @@ function handleLogin(e) {
 
     const email = document.getElementById('email').value;
     const password = document.getElementById('password').value;
+    const submitButton = e.target.querySelector('button[type="submit"]');
+    
+    // Show loading state
+    if (submitButton) {
+        submitButton.classList.add('loading');
+        submitButton.disabled = true;
+        const originalText = submitButton.textContent;
+        submitButton.innerHTML = 'جاري تسجيل الدخول <span class="loading-spinner"></span>';
+    }
 
     fetch('/api/login', {
         method: 'POST',
@@ -168,7 +197,14 @@ function handleLogin(e) {
     })
     .catch(error => {
         console.error('Login error:', error);
-        showNotification('فشل تسجيل الدخول. يرجى التحقق من بريدك الإلكتروني وكلمة المرور', true);
+        showNotification('فشل تسجيل الدخول. يرجى التحقق من بريدك الإلكتروني وكلمة المرور', 'error');
+        
+        // Reset button state
+        if (submitButton) {
+            submitButton.classList.remove('loading');
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+        }
     });
 }
 
@@ -180,11 +216,20 @@ function handleRegister(e) {
     const email = document.getElementById('email').value;
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirm-password').value;
-
+    const submitButton = e.target.querySelector('button[type="submit"]');
+    
     // Check if passwords match
     if (password !== confirmPassword) {
-        showNotification('كلمات المرور غير متطابقة', true);
+        showNotification('كلمات المرور غير متطابقة', 'error');
         return;
+    }
+    
+    // Show loading state
+    if (submitButton) {
+        submitButton.classList.add('loading');
+        submitButton.disabled = true;
+        const originalText = submitButton.textContent;
+        submitButton.innerHTML = 'جاري إنشاء الحساب <span class="loading-spinner"></span>';
     }
 
     fetch('/api/register', {
@@ -216,15 +261,33 @@ function handleRegister(e) {
     })
     .catch(error => {
         console.error('Registration error:', error);
-        showNotification('فشل إنشاء الحساب. يرجى المحاولة مرة أخرى', true);
+        showNotification('فشل إنشاء الحساب. يرجى المحاولة مرة أخرى', 'error');
+        
+        // Reset button state
+        if (submitButton) {
+            submitButton.classList.remove('loading');
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+        }
     });
 }
 
 // Add to cart
 function addToCart(productId, quantity = 1) {
     if (!authToken) {
-        showNotification('يجب تسجيل الدخول لإضافة منتجات إلى سلة التسوق', true);
+        showNotification('يجب تسجيل الدخول لإضافة منتجات إلى سلة التسوق', 'warning');
         return;
+    }
+
+    // Get the button that triggered this function
+    const button = event ? event.target : document.querySelector('.add-to-cart[data-product-id="'+productId+'"]');
+    
+    // Show loading state
+    if (button) {
+        button.classList.add('loading');
+        button.disabled = true;
+        const originalText = button.textContent;
+        button.textContent = '...';
     }
 
     apiRequest('/api/cart', {
@@ -238,10 +301,24 @@ function addToCart(productId, quantity = 1) {
         showNotification(data.message);
         // Update cart icon
         updateCartIcon();
+        
+        // Reset button state
+        if (button) {
+            button.classList.remove('loading');
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     })
     .catch(error => {
         console.error('Error adding to cart:', error);
-        showNotification('حدث خطأ أثناء إضافة المنتج إلى سلة التسوق', true);
+        showNotification('حدث خطأ أثناء إضافة المنتج إلى سلة التسوق', 'error');
+        
+        // Reset button state
+        if (button) {
+            button.classList.remove('loading');
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     });
 }
 
@@ -277,7 +354,7 @@ function apiRequest(url, options = {}) {
                 updateUIForLoggedOutUser();
 
                 // Show notification
-                showNotification('انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى', true);
+                showNotification('انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى', 'warning');
 
                 // Redirect to login page after a short delay
                 setTimeout(() => {
@@ -314,9 +391,17 @@ function updateCartIcon() {
 // Update UI for logged in user
 function updateUIForLoggedInUser(user) {
     const authLinks = document.querySelector('.auth-links');
+    const userLinks = document.querySelector('.user-links');
+    
     if (authLinks) {
-        authLinks.innerHTML = `
+        authLinks.style.display = 'none';
+    }
+    
+    if (userLinks) {
+        userLinks.style.display = 'flex';
+        userLinks.innerHTML = `
             <li><a href="/profile">مرحباً، ${user.username}</a></li>
+            <li><a href="/orders">طلباتي</a></li>
             <li><a href="#" id="logout-link">تسجيل الخروج</a></li>
         `;
     }
@@ -334,11 +419,14 @@ function updateUIForLoggedInUser(user) {
 // Update UI for logged out user
 function updateUIForLoggedOutUser() {
     const authLinks = document.querySelector('.auth-links');
+    const userLinks = document.querySelector('.user-links');
+    
     if (authLinks) {
-        authLinks.innerHTML = `
-            <li><a href="/login">تسجيل الدخول</a></li>
-            <li><a href="/register">إنشاء حساب</a></li>
-        `;
+        authLinks.style.display = 'flex';
+    }
+    
+    if (userLinks) {
+        userLinks.style.display = 'none';
     }
 }
 
@@ -356,31 +444,222 @@ function logout() {
 }
 
 // Notification function
-function showNotification(message, isError = false) {
-    // Create notification element if it doesn't exist
-    let notification = document.getElementById('notification');
-    if (!notification) {
-        notification = document.createElement('div');
-        notification.id = 'notification';
-        notification.className = 'notification';
-        document.body.appendChild(notification);
+function showNotification(message, type = 'success') {
+    // Remove any existing notifications
+    const existingNotifications = document.querySelectorAll('.notification');
+    existingNotifications.forEach(notification => {
+        document.body.removeChild(notification);
+    });
+
+    // Create new notification
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    
+    // Add type class
+    if (type) {
+        notification.classList.add(type);
     }
+    
+    // Add icon based on type
+    let icon = '✓';
+    if (type === 'error') {
+        icon = '✗';
+    } else if (type === 'warning') {
+        icon = '!';
+    } else if (type === 'info') {
+        icon = 'i';
+    }
+    
+    // Create notification content
+    notification.innerHTML = `
+        <span class="notification-icon">${icon}</span>
+        <span class="notification-message">${message}</span>
+        <span class="notification-close">&times;</span>
+    `;
 
-    notification.textContent = message;
+    document.body.appendChild(notification);
 
-    if (isError) {
-        notification.classList.add('error');
-    } else {
-        notification.classList.remove('error');
+    // Add close button event listener
+    const closeBtn = notification.querySelector('.notification-close');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            hideNotification(notification);
+        });
     }
 
     // Show notification
-    notification.classList.add('show');
-
-    // Hide and remove notification
     setTimeout(() => {
-        notification.classList.remove('show');
-    }, 3000);
+        notification.classList.add('show');
+    }, 10);
+
+    // Auto-hide notification after 5 seconds
+    const autoHideTimeout = setTimeout(() => {
+        hideNotification(notification);
+    }, 5000);
+
+    // Store timeout ID to clear if manually closed
+    notification.dataset.timeoutId = autoHideTimeout;
+}
+
+// Hide notification
+function hideNotification(notification) {
+    // Clear auto-hide timeout if exists
+    if (notification.dataset.timeoutId) {
+        clearTimeout(parseInt(notification.dataset.timeoutId));
+    }
+    
+    // Hide notification
+    notification.classList.remove('show');
+    
+    // Remove from DOM after animation
+    setTimeout(() => {
+        if (notification.parentNode) {
+            document.body.removeChild(notification);
+        }
+    }, 300);
+}
+
+// Search functionality
+function performSearch(searchTerm) {
+    if (!searchTerm || searchTerm.trim() === '') {
+        if (window.location.pathname === '/products') {
+            loadProducts();
+        }
+        return;
+    }
+    
+    // Show loading indicator
+    showSearchLoading();
+    
+    fetch(`/api/products/search?q=${encodeURIComponent(searchTerm)}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Search failed');
+            }
+            return response.json();
+        })
+        .then(products => {
+            hideSearchLoading();
+            displaySearchResults(products, searchTerm);
+        })
+        .catch(error => {
+            hideSearchLoading();
+            console.error('Search error:', error);
+            showNotification('حدث خطأ أثناء البحث', 'error');
+        });
+}
+
+function showSearchLoading() {
+    // If we're on the products page, show loading in the products container
+    if (window.location.pathname === '/products') {
+        const container = document.getElementById('products-container');
+        if (container) {
+            container.innerHTML = '<div class="loading">جاري البحث... <span class="loading-spinner"></span></div>';
+        }
+    }
+    
+    // Show loading in search input
+    const searchInput = document.querySelector('#search-input');
+    if (searchInput) {
+        searchInput.classList.add('loading');
+    }
+}
+
+function hideSearchLoading() {
+    // Remove loading class from search input
+    const searchInput = document.querySelector('#search-input');
+    if (searchInput) {
+        searchInput.classList.remove('loading');
+    }
+}
+
+function displaySearchResults(products, searchTerm) {
+    // If we're on the products page, update the products container
+    if (window.location.pathname === '/products') {
+        const container = document.getElementById('products-container');
+        if (container) {
+            if (products.length === 0) {
+                container.innerHTML = `<div class="no-products">لا توجد نتائج لبحثك عن "${searchTerm}"</div>`;
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            products.forEach(product => {
+                const productCard = createProductCard(product);
+                container.appendChild(productCard);
+            });
+        }
+    } else {
+        // If we're not on the products page, redirect to products page with search query
+        window.location.href = `/products?search=${encodeURIComponent(searchTerm)}`;
+    }
+}
+
+function createProductCard(product) {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    
+    const imageUrl = product.image_url || 'https://picsum.photos/seed/' + product.id + '/400/300.jpg';
+    
+    card.innerHTML = `
+        <img src="${imageUrl}" alt="${product.name}" class="product-image">
+        <div class="product-info">
+            <h3 class="product-title">${product.name}</h3>
+            <div class="product-price">${product.price} ريال</div>
+            <p class="product-description">${product.description}</p>
+            <a href="/products/${product.id}" class="btn btn-primary">عرض التفاصيل</a>
+            <button class="btn btn-add-cart add-to-cart" data-product-id="${product.id}">أضف للسلة</button>
+        </div>
+    `;
+    
+    // Add event listener for the add to cart button
+    const addToCartBtn = card.querySelector('.add-to-cart');
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', function() {
+            const productId = this.getAttribute('data-product-id');
+            addToCart(productId);
+        });
+    }
+    
+    return card;
+}
+
+// Load products function (for when search is cleared)
+function loadProducts() {
+    const container = document.getElementById('products-container');
+    if (container) {
+        container.innerHTML = '<div class="loading">جاري تحميل المنتجات... <span class="loading-spinner"></span></div>';
+    }
+    
+    fetch('/api/products')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to load products');
+            }
+            return response.json();
+        })
+        .then(products => {
+            if (container) {
+                container.innerHTML = '';
+                
+                if (products.length === 0) {
+                    container.innerHTML = '<div class="no-products">لا توجد منتجات متاحة</div>';
+                    return;
+                }
+                
+                products.forEach(product => {
+                    const productCard = createProductCard(product);
+                    container.appendChild(productCard);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading products:', error);
+            if (container) {
+                container.innerHTML = '<div class="no-products">حدث خطأ أثناء تحميل المنتجات</div>';
+            }
+        });
 }
 
 // Add notification styles
